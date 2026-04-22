@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Erreurs ML — Leçons du terrain</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f12;
+    --card: #13161b;
+    --border: #1e2229;
+    --accent: #ff4d4d;
+    --accent2: #ffa500;
+    --accent3: #4dffb4;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --code-bg: #0a0c0f;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    padding: 80px 40px 60px;
+    max-width: 900px;
+    margin: 0 auto;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: -80px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(255,77,77,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .tag {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 12px;
+    border-radius: 2px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .hero h1 {
+    font-size: clamp(32px, 6vw, 62px);
+    font-weight: 800;
+    line-height: 1.05;
+    margin-bottom: 20px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--accent);
+    position: relative;
+  }
+
+  .hero h1 em::after {
+    content: '';
+    position: absolute;
+    bottom: 2px; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent);
+    opacity: 0.3;
+  }
+
+  .hero p {
+    font-size: 17px;
+    color: var(--muted);
+    max-width: 560px;
+    line-height: 1.7;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .hero-meta {
+    margin-top: 32px;
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .hero-meta span {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .hero-meta .dot { color: var(--border); }
+
+  .score-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    background: rgba(255,77,77,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(255,77,77,0.3);
+    padding: 6px 14px;
+    border-radius: 3px;
+  }
+
+  /* DIVIDER */
+  .divider {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+  .divider-line { flex: 1; height: 1px; background: var(--border); }
+  .divider-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+
+  /* CONTENT */
+  .content {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 40px 100px;
+  }
+
+  /* ERREUR CARD */
+  .error-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 32px;
+    overflow: hidden;
+    animation: fadeUp 0.5s ease both;
+    transition: border-color 0.2s;
+  }
+
+  .error-card:hover { border-color: rgba(255,77,77,0.3); }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 28px 32px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .error-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(255,77,77,0.08);
+    border: 1px solid rgba(255,77,77,0.2);
+    width: 36px; height: 36px;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .card-header-text { flex: 1; }
+
+  .severity {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    margin-bottom: 8px;
+    display: inline-block;
+  }
+
+  .severity.critical { background: rgba(255,77,77,0.15); color: var(--accent); }
+  .severity.medium { background: rgba(255,165,0,0.15); color: var(--accent2); }
+  .severity.low { background: rgba(77,255,180,0.1); color: var(--accent3); }
+
+  .card-header h2 {
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 6px;
+  }
+
+  .card-header .subtitle {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .toggle-icon {
+    font-size: 18px;
+    color: var(--muted);
+    flex-shrink: 0;
+    margin-top: 8px;
+    transition: transform 0.3s;
+  }
+
+  .card-body {
+    padding: 28px 32px;
+    display: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .card-body.open { display: block; animation: fadeUp 0.3s ease; }
+
+  /* SECTIONS INSIDE CARD */
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    margin-top: 24px;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  .explain {
+    font-size: 15px;
+    line-height: 1.75;
+    color: #c5c8d0;
+    margin-bottom: 0;
+  }
+
+  .analogy {
+    background: rgba(77,255,180,0.05);
+    border-left: 3px solid var(--accent3);
+    padding: 14px 18px;
+    border-radius: 0 6px 6px 0;
+    margin: 16px 0;
+    font-size: 14px;
+    color: #a0f0d0;
+    line-height: 1.65;
+  }
+
+  .analogy strong { color: var(--accent3); }
+
+  /* CODE BLOCKS */
+  .code-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 16px 0;
+  }
+
+  @media (max-width: 640px) {
+    .code-compare { grid-template-columns: 1fr; }
+  }
+
+  .code-block {
+    background: var(--code-bg);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .code-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 8px 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .code-label.bad { background: rgba(255,77,77,0.15); color: var(--accent); }
+  .code-label.good { background: rgba(77,255,180,0.1); color: var(--accent3); }
+
+  pre {
+    padding: 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    overflow-x: auto;
+    color: #8892a4;
+  }
+
+  pre .hl { color: #e8eaf0; }
+  pre .ok { color: var(--accent3); }
+  pre .err { color: var(--accent); }
+  pre .comment { color: var(--muted); }
+
+  /* IMPACT BOX */
+  .impact {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    background: rgba(255,77,77,0.06);
+    border: 1px solid rgba(255,77,77,0.15);
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin: 16px 0;
+  }
+
+  .impact-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .impact p { font-size: 14px; line-height: 1.65; color: #d0a0a0; }
+  .impact p strong { color: var(--accent); }
+
+  /* GOOD PARTS */
+  .good-parts {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 32px;
+    margin-bottom: 32px;
+  }
+
+  .good-parts h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent3);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .good-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .good-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+  .good-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent3);
+    flex-shrink: 0;
+    margin-top: 8px;
+  }
+
+  .good-item p { font-size: 14px; line-height: 1.65; color: #c5c8d0; }
+
+  /* KEY TAKEAWAY */
+  .takeaway {
+    background: linear-gradient(135deg, rgba(255,77,77,0.08), rgba(255,165,0,0.04));
+    border: 1px solid rgba(255,77,77,0.2);
+    border-radius: 8px;
+    padding: 32px;
+    margin-top: 48px;
+    text-align: center;
+  }
+
+  .takeaway h3 {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+
+  .takeaway p {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--muted);
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 32px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+
+  footer span { color: var(--accent); }
+
+  /* MOBILE */
+  @media (max-width: 600px) {
+    .hero, .content, .divider { padding-left: 20px; padding-right: 20px; }
+    .card-header, .card-body { padding: 20px; }
+    .hero h1 { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="tag">⚠ RETOUR D'EXPÉRIENCE · DATA SCIENCE</div>
+  <h1>Erreurs à éviter<br>en <em>Machine Learning</em></h1>
+  <p>Des erreurs que j'ai rencontrées en travaillant sur un vrai projet ML — expliquées simplement pour que tu ne tombes pas dans les mêmes pièges.</p>
+  <div class="hero-meta">
+    <span class="score-badge">5 erreurs critiques</span>
+    <span class="dot">·</span>
+    <span>Dataset SECOM · Classification binaire</span>
+    <span class="dot">·</span>
+    <span>Niveau junior</span>
+  </div>
+</div>
+
+<div class="divider">
+  <div class="divider-line"></div>
+  <div class="divider-label">COMMENCE ICI</div>
+  <div class="divider-line"></div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- POINTS FORTS -->
+  <div class="good-parts">
+    <h3>✅ Ce qui était bien fait</h3>
+    <div class="good-item">
+      <div class="good-dot"></div>
+      <p><strong>Notebook propre et lisible</strong> — structure claire, titres, commentaires, progression logique. C'est essentiel.</p>
+    </div>
+    <div class="good-item">
+      <div class="good-dot"></div>
+      <p><strong>Bon réflexe sur le déséquilibre de classes</strong> — comprendre que l'accuracy seule est trompeuse sur un dataset déséquilibré.</p>
+    </div>
+    <div class="good-item">
+      <div class="good-dot"></div>
+      <p><strong>Plusieurs modèles comparés</strong> — arbre, forêt, boosting, réseau de neurones. Exactement l'esprit du TP.</p>
+    </div>
+    <div class="good-item">
+      <div class="good-dot"></div>
+      <p><strong>SMOTE avant/après split</strong> — la démonstration de la mauvaise pratique vs bonne pratique est pédagogiquement excellente.</p>
+    </div>
+  </div>
+
+  <!-- ERREUR 1 -->
+  <div class="error-card" style="animation-delay:0.1s">
+    <div class="card-header" onclick="toggle(this)">
+      <div class="error-number">01</div>
+      <div class="card-header-text">
+        <div class="severity critical">🔴 CRITIQUE</div>
+        <h2>Mesurer la mauvaise classe</h2>
+        <div class="subtitle">Le modèle cherche les bonnes puces… alors qu'on veut trouver les défectueuses</div>
+      </div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="card-body open">
+      <div class="section-label">C'EST QUOI LE PROBLÈME</div>
+      <p class="explain">
+        Dans le code, les labels ont été encodés comme ça : <code style="color:var(--accent2);font-family:'Space Mono',monospace">-1 → 0</code> (défectueux) et <code style="color:var(--accent2);font-family:'Space Mono',monospace">1 → 1</code> (bon). 
+        Mais ensuite, toutes les métriques (F1, précision, rappel) ont été calculées <strong>sans préciser quelle classe est la "positive"</strong>. 
+        Par défaut, scikit-learn considère que la classe positive est <code style="color:var(--accent2);font-family:'Space Mono',monospace">1</code>… c'est-à-dire les <strong>bonnes puces</strong>.
+      </p>
+
+      <div class="analogy">
+        <strong>Analogie :</strong> Imagine que tu fais un système anti-spam. Tu veux détecter les spams. Mais ton code mesure à quel point tu es bon pour détecter les emails normaux. Tu auras l'air d'avoir un excellent score, mais ton vrai objectif n'est pas évalué du tout.
+      </div>
+
+      <div class="impact">
+        <div class="impact-icon">⚠️</div>
+        <p>Sur un dataset déséquilibré, tu peux obtenir un F1 de <strong>0.95 sur la classe majoritaire</strong> et rester <strong>complètement nul sur les défectueux</strong>. Le score paraît bon, le modèle est inutile.</p>
+      </div>
+
+      <div class="section-label">LA FIX</div>
+      <div class="code-compare">
+        <div class="code-block">
+          <div class="code-label bad">❌ MAUVAIS</div>
+          <pre><span class="comment"># -1 = défaut → mappé à 0</span>
+<span class="comment">#  1 = bon   → mappé à 1</span>
+y = y.map({-1: 0, 1: 1})
+
+<span class="comment"># scikit-learn mesure la classe 1</span>
+<span class="comment"># c'est-à-dire les BONNES puces !</span>
+<span class="err">f1_score(y_test, y_pred)</span></pre>
+        </div>
+        <div class="code-block">
+          <div class="code-label good">✅ CORRECT</div>
+          <pre><span class="comment"># Inverser : 1 = défaut</span>
+y = y.map({-1: 1, 1: 0})
+
+<span class="comment"># OU préciser pos_label</span>
+<span class="ok">f1_score(y_test, y_pred,
+         pos_label=0)</span>
+
+<span class="comment"># On mesure bien les défectueux</span></pre>
+        </div>
+      </div>
+
+      <div class="section-label">RÈGLE À RETENIR</div>
+      <p class="explain">Avant de lancer une seule métrique, pose-toi cette question : <strong>"Quelle classe est mon vrai objectif ?"</strong>. Sur un problème de détection de défauts, de fraude, de maladie — c'est toujours la classe <em>rare</em> qui t'intéresse.</p>
+    </div>
+  </div>
+
+  <!-- ERREUR 2 -->
+  <div class="error-card" style="animation-delay:0.15s">
+    <div class="card-header" onclick="toggle(this)">
+      <div class="error-number">02</div>
+      <div class="card-header-text">
+        <div class="severity critical">🔴 CRITIQUE</div>
+        <h2>Data Leakage caché</h2>
+        <div class="subtitle">Le test set "contamine" les transformations — les scores sont trop beaux pour être vrais</div>
+      </div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="card-body">
+      <div class="section-label">C'EST QUOI LE PROBLÈME</div>
+      <p class="explain">
+        Le <strong>data leakage</strong> (ou fuite de données), c'est quand ton modèle "voit" indirectement des informations du test set pendant l'entraînement. C'est une triche involontaire. Le modèle semble performant, mais en production il sera bien moins bon.
+      </p>
+
+      <div class="analogy">
+        <strong>Analogie :</strong> Tu révises un examen. Tu calcules la moyenne de <em>toutes</em> les notes de la classe (y compris les tiennes du jour J) pour décider comment calibrer tes révisions. Le jour de l'examen, tu as un léger avantage artificiel. En ML, c'est pareil : si tu standardises sur tout le dataset avant de splitter, tes stats de normalisation intègrent des infos du test.
+      </div>
+
+      <div class="impact">
+        <div class="impact-icon">⚠️</div>
+        <p>Les scores affichés sont <strong>légèrement optimistes</strong>. Ce n'est pas dramatique ici, mais en contexte industriel ou compétition, ça fausse tous les comparatifs de modèles.</p>
+      </div>
+
+      <div class="section-label">OÙ ÇA SE CACHAIT DANS LE CODE</div>
+      <div class="code-compare">
+        <div class="code-block">
+          <div class="code-label bad">❌ MAUVAIS — avant split</div>
+          <pre><span class="comment"># Calcule mean/std sur tout X</span>
+<span class="comment"># y compris le futur test set</span>
+<span class="err">X_scaled = StandardScaler()
+          .fit_transform(X)</span>
+
+X_train, X_test = train_test_split(
+    X_scaled, ...)
+<span class="comment"># Trop tard, la fuite est faite</span></pre>
+        </div>
+        <div class="code-block">
+          <div class="code-label good">✅ CORRECT — après split</div>
+          <pre>X_train, X_test = train_test_split(
+    X, y, ...)
+
+scaler = StandardScaler()
+<span class="ok">X_train = scaler.fit_transform(
+              X_train)</span>
+<span class="ok">X_test  = scaler.transform(X_test)</span>
+<span class="comment"># fit SEULEMENT sur le train</span></pre>
+        </div>
+      </div>
+
+      <div class="section-label">LA VRAIE SOLUTION : UN PIPELINE</div>
+      <pre style="background:var(--code-bg);border-radius:6px;padding:16px;margin:8px 0"><span class="comment"># Le Pipeline garantit que rien ne fuit</span>
+<span class="hl">from sklearn.pipeline import Pipeline</span>
+
+pipe = Pipeline([
+    <span class="ok">("imputer", SimpleImputer(strategy="median")),</span>
+    <span class="ok">("scaler",  StandardScaler()),</span>
+    <span class="ok">("model",   RandomForestClassifier(
+                   class_weight="balanced"))</span>
+])
+
+<span class="comment"># fit/transform se font proprement à chaque fold</span>
+pipe.fit(X_train, y_train)</pre>
+
+      <div class="section-label">RÈGLE À RETENIR</div>
+      <p class="explain"><strong>Split d'abord, transforme ensuite.</strong> Toujours. Scaler, imputer, PCA : tout doit être <code style="color:var(--accent2);font-family:'Space Mono',monospace">fit</code> uniquement sur le train set, puis <code style="color:var(--accent2);font-family:'Space Mono',monospace">transform</code> appliqué séparément au test.</p>
+    </div>
+  </div>
+
+  <!-- ERREUR 3 -->
+  <div class="error-card" style="animation-delay:0.2s">
+    <div class="card-header" onclick="toggle(this)">
+      <div class="error-number">03</div>
+      <div class="card-header-text">
+        <div class="severity critical">🔴 CRITIQUE</div>
+        <h2>Pas de validation croisée</h2>
+        <div class="subtitle">Un seul split = un seul tirage au sort. Les conclusions sont fragiles.</div>
+      </div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="card-body">
+      <div class="section-label">C'EST QUOI LE PROBLÈME</div>
+      <p class="explain">
+        Avec un simple <code style="color:var(--accent2);font-family:'Space Mono',monospace">train_test_split</code>, tu évalues ton modèle sur <em>un seul découpage</em> du dataset. Si tu tombes sur un test set facile, ton score sera gonflé. Si tu tombes sur un test set difficile, il sera dégonflé. <strong>Tu n'as qu'un seul tirage</strong>, et tu ne sais pas s'il est représentatif.
+      </p>
+
+      <div class="analogy">
+        <strong>Analogie :</strong> Tu veux savoir si un joueur de basket est bon. Si tu le regardes jouer <em>un seul match</em>, c'est peut-être un bon ou un mauvais jour. Si tu regardes <em>10 matchs différents</em> et tu calcules sa moyenne, tu as une vraie idée de son niveau. La cross-validation, c'est ces 10 matchs.
+      </div>
+
+      <div class="section-label">COMMENT FAIRE</div>
+      <pre style="background:var(--code-bg);border-radius:6px;padding:16px;margin:8px 0"><span class="hl">from sklearn.model_selection import StratifiedKFold, cross_validate</span>
+
+<span class="comment"># StratifiedKFold : respecte les proportions de classes à chaque fold</span>
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+
+scores = cross_validate(
+    pipe, X, y,
+    cv=cv,
+    scoring=<span class="ok">["f1", "precision", "recall", "roc_auc"]</span>
+)
+
+<span class="comment"># Afficher les moyennes</span>
+for key, val in scores.items():
+    if "test_" in key:
+        <span class="ok">print(f"{key}: {val.mean():.3f} ± {val.std():.3f}")</span></pre>
+
+      <div class="impact">
+        <div class="impact-icon">💡</div>
+        <p>Le <code style="color:var(--accent2);font-family:'Space Mono',monospace">±</code> que tu obtiens est précieux : il te dit si ton modèle est <strong>stable</strong> ou si ses performances varient beaucoup selon le découpage. Un bon modèle a un écart-type faible.</p>
+      </div>
+
+      <div class="section-label">RÈGLE À RETENIR</div>
+      <p class="explain">N'annonce jamais <em>"mon modèle a X% de F1"</em> sans croix-validation. Ce chiffre seul ne veut rien dire. Dis plutôt <em>"F1 moyen de X ± Y sur 5 folds"</em>.</p>
+    </div>
+  </div>
+
+  <!-- ERREUR 4 -->
+  <div class="error-card" style="animation-delay:0.25s">
+    <div class="card-header" onclick="toggle(this)">
+      <div class="error-number">04</div>
+      <div class="card-header-text">
+        <div class="severity medium">🟠 IMPORTANT</div>
+        <h2>EDA incomplète</h2>
+        <div class="subtitle">On a regardé les données en surface, mais pas en profondeur</div>
+      </div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="card-body">
+      <div class="section-label">C'EST QUOI LE PROBLÈME</div>
+      <p class="explain">
+        L'EDA (Exploratory Data Analysis) c'est l'étape où tu <em>comprends</em> tes données avant de modéliser. Sans elle, tu entraînes un modèle sur des données que tu ne comprends pas. Il manquait trois analyses importantes.
+      </p>
+
+      <div class="section-label">CE QUI MANQUAIT</div>
+
+      <div style="margin-bottom:20px">
+        <p class="explain" style="margin-bottom:10px"><strong style="color:var(--accent2)">① Doublons</strong> — Des lignes identiques peuvent biaiser l'entraînement :</p>
+        <pre style="background:var(--code-bg);border-radius:6px;padding:14px"><span class="ok">print("Doublons :", df.duplicated().sum())</span>
+df = df.drop_duplicates()</pre>
+      </div>
+
+      <div style="margin-bottom:20px">
+        <p class="explain" style="margin-bottom:10px"><strong style="color:var(--accent2)">② Corrélations</strong> — Des features très corrélées entre elles = information redondante :</p>
+        <pre style="background:var(--code-bg);border-radius:6px;padding:14px">corr = X.corr().abs()
+high_corr = (corr.where(
+    np.triu(np.ones(corr.shape), k=1).astype(bool))
+    .stack().sort_values(ascending=False))
+<span class="ok">print(high_corr.head(20))</span></pre>
+      </div>
+
+      <div>
+        <p class="explain" style="margin-bottom:10px"><strong style="color:var(--accent2)">③ Outliers</strong> — Des valeurs aberrantes peuvent déstabiliser le modèle :</p>
+        <pre style="background:var(--code-bg);border-radius:6px;padding:14px">X.iloc[:, :10].plot(
+    kind='box', subplots=True,
+    layout=(2,5), figsize=(15,6))
+<span class="ok">plt.tight_layout()</span></pre>
+      </div>
+
+      <div class="section-label">RÈGLE À RETENIR</div>
+      <p class="explain">Avant tout modèle, fais toujours : <strong>valeurs manquantes → doublons → distributions → outliers → corrélations</strong>. C'est ton checklist EDA minimum.</p>
+    </div>
+  </div>
+
+  <!-- ERREUR 5 -->
+  <div class="error-card" style="animation-delay:0.3s">
+    <div class="card-header" onclick="toggle(this)">
+      <div class="error-number">05</div>
+      <div class="card-header-text">
+        <div class="severity medium">🟠 IMPORTANT</div>
+        <h2>Conclusions trop affirmatives</h2>
+        <div class="subtitle">"Meilleur modèle" sans validation croisée = conclusion sans fondement solide</div>
+      </div>
+      <div class="toggle-icon">▾</div>
+    </div>
+    <div class="card-body">
+      <div class="section-label">C'EST QUOI LE PROBLÈME</div>
+      <p class="explain">
+        Le notebook affirmait des choses comme <em>"ce modèle est le meilleur"</em> ou <em>"SMOTE est légèrement meilleur"</em>. Ces conclusions reposent sur un seul split, avec les problèmes de leakage et de mauvaise classe positive. Les chiffres ne sont pas fiables, donc les conclusions non plus.
+      </p>
+
+      <div class="analogy">
+        <strong>Analogie :</strong> Tu goûtes un plat une seule fois et tu affirmes "c'est le meilleur restaurant de la ville". Peut-être. Mais tu n'as mangé qu'une fois, avec peut-être un mauvais ingrédient, et tu n'as pas comparé les vrais critères. Ce n'est pas une conclusion, c'est une impression.
+      </div>
+
+      <div class="impact">
+        <div class="impact-icon">💡</div>
+        <p>Ce n'est pas une erreur de code — c'est une erreur de <strong>rigueur scientifique</strong>. En ML, une conclusion vaut ce que vaut la méthode d'évaluation qui la supporte.</p>
+      </div>
+
+      <div class="section-label">COMMENT FORMULER SES RÉSULTATS</div>
+      <div class="code-compare">
+        <div class="code-block">
+          <div class="code-label bad">❌ À ÉVITER</div>
+          <pre><span class="err">"RandomForest est le meilleur modèle"
+"SMOTE améliore les performances"
+"Zone optimale trouvée"</span></pre>
+        </div>
+        <div class="code-block">
+          <div class="code-label good">✅ FORMULATION HONNÊTE</div>
+          <pre><span class="ok">"Sur ce split, RF donne
+ le meilleur AUC (0.81 ± 0.04
+ sur 5 folds)"
+
+"SMOTE améliore légèrement
+ le recall sur les défectueux
+ (+3pts en moyenne)"</span></pre>
+        </div>
+      </div>
+
+      <div class="section-label">RÈGLE À RETENIR</div>
+      <p class="explain">Toute conclusion doit être <strong>datée, chiffrée, et conditionnelle</strong>. "Sur ce dataset, avec cette évaluation, à ce moment" — pas "c'est le meilleur".</p>
+    </div>
+  </div>
+
+  <!-- TAKEAWAY FINAL -->
+  <div class="takeaway">
+    <h3>La leçon principale</h3>
+    <p>Avant de chercher <em>"quel est le meilleur modèle"</em>, assure-toi que ton évaluation est <strong>correcte et honnête</strong>. Un mauvais score bien mesuré est infiniment plus utile qu'un bon score mesuré à côté.</p>
+  </div>
+
+</div>
+
+<footer>
+  Retour d'expérience · Dataset SECOM · <span>ML pour juniors</span>
+</footer>
+
+<script>
+  function toggle(header) {
+    const body = header.nextElementSibling;
+    const icon = header.querySelector('.toggle-icon');
+    const isOpen = body.classList.contains('open');
+    body.classList.toggle('open', !isOpen);
+    icon.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+  }
+</script>
+</body>
+</html>
